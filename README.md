@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## TrustLens AI – Image Authenticity Verifier (Frontend MVP)
 
-## Getting Started
+Single-page Next.js + TypeScript + Tailwind + shadcn/ui frontend for a hackathon-ready image/document authenticity checker. The UI mirrors a bank-grade verification flow with Azure branding cues: upload, verify, loading state, result card, how-it-works, and footer credits.
 
-First, run the development server:
+### What’s included
+- Sticky header with AI-themed logo and anchors to in-page sections [src/app/page.tsx](src/app/page.tsx)
+- Hero explaining value prop and supported formats
+- Upload card with drag-and-drop, file picker, inline validation, and selected-file summary
+- Verify action with loading copy (“Analyzing visual patterns and metadata using Microsoft Azure AI”), mocked result generator, and clear error handling placeholder
+- Result card: authenticity status, confidence bar, AI explanation, Azure attribution line
+- “How it works” 3-step section and concise About blurb; footer credits Team LEGITCODER
+
+### Stack
+- Next.js (App Router), TypeScript
+- Tailwind CSS 3 + shadcn/ui-compatible tokens [src/app/globals.css](src/app/globals.css) and [tailwind.config.ts](tailwind.config.ts)
+- Utility helpers (class merge) [src/lib/utils.ts](src/lib/utils.ts)
+
+### Running locally
+Prereqs: Node 18+ and npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Visit http://localhost:3000.
+
+### Building
+```bash
+npm run build
+npm run start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Hooking up the backend
+- Wire the Verify button to your API (e.g., `POST /api/verify`) sending `FormData` with the uploaded file.
+- Replace the mocked verification block in [src/app/page.tsx](src/app/page.tsx) with a real `fetch`/`axios` call; surface success (status, confidence, explanation) and errors.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Project structure (top-level)
+- [src/app/page.tsx](src/app/page.tsx): Entire single-page experience (header, upload, loading state, result, how-it-works, about, footer)
+- [src/app/layout.tsx](src/app/layout.tsx): Root layout, metadata
+- [src/app/globals.css](src/app/globals.css): Tailwind base, shadcn tokens, palette
+- [tailwind.config.ts](tailwind.config.ts): Tailwind theme and plugins
+- [components.json](components.json): shadcn/ui config
+- [src/lib/utils.ts](src/lib/utils.ts): `cn` helper
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Notes
+- Current verification is mocked for demo speed. Connect to Azure Vision + Azure OpenAI for production judging.
+- Keep the single-page flow; avoid login/history to match MVP scope.
