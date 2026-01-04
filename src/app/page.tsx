@@ -9,6 +9,13 @@ type VerificationResult = {
   analyzedBy: string;
 };
 
+// Backend API response type
+type BackendResponse = {
+  status: "Real" | "AI-Generated";
+  confidence: number;
+  explanation: string;
+};
+
 export default function Home() {
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -16,14 +23,15 @@ export default function Home() {
   const [result, setResult] = useState<VerificationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const supportedTypes = useMemo(() => ["image/png", "image/jpeg", "application/pdf"], []);
+  // Backend supports: JPG, JPEG, PNG (no PDF support in MVP)
+  const supportedTypes = useMemo(() => ["image/png", "image/jpeg", "image/jpg"], []);
 
   const handleFiles = useCallback(
     (files: FileList | null) => {
       if (!files || files.length === 0) return;
       const candidate = files[0];
       if (!supportedTypes.includes(candidate.type)) {
-        setError("Supported formats: PNG, JPG, PDF.");
+        setError("Supported formats: PNG, JPG, JPEG.");
         setFile(null);
         return;
       }
@@ -48,26 +56,54 @@ export default function Home() {
       setError("Please upload a file before verifying.");
       return;
     }
+
     setIsVerifying(true);
     setError(null);
     setResult(null);
 
-    // Simulate backend call; replace with real API integration.
-    await new Promise((resolve) => setTimeout(resolve, 1400));
-    const confidence = Math.round(65 + Math.random() * 30);
-    const status: VerificationResult["status"] = confidence > 75 ? "real" : "manipulated";
-    const explanation =
-      status === "real"
-        ? "Texture consistency, lighting, and EXIF metadata align with natural captures. No manipulation traces detected."
-        : "Detected inconsistent lighting and pixel-level artifacts characteristic of AI-generated composites.";
+    try {
+      // Prepare FormData for backend API
+      const formData = new FormData();
+      formData.append("image", file);
 
-    setResult({
-      status,
-      confidence,
-      explanation,
-      analyzedBy: "Azure AI Vision + Azure OpenAI",
-    });
-    setIsVerifying(false);
+      // Call backend API
+      // Default to localhost:3001, but allow override via environment variable
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001";
+      const response = await fetch(`${apiUrl}/api/verify`, {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.error || `Server error: ${response.status} ${response.statusText}`
+        );
+      }
+
+      const data: BackendResponse = await response.json();
+
+      // Map backend response to frontend format
+      // Backend: "Real" | "AI-Generated" -> Frontend: "real" | "manipulated"
+      const frontendStatus: VerificationResult["status"] =
+        data.status === "Real" ? "real" : "manipulated";
+
+      setResult({
+        status: frontendStatus,
+        confidence: data.confidence,
+        explanation: data.explanation,
+        analyzedBy: "Azure AI Vision + Azure OpenAI",
+      });
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Failed to verify image. Please check your connection and try again.";
+      setError(errorMessage);
+      console.error("Verification error:", err);
+    } finally {
+      setIsVerifying(false);
+    }
   }, [file]);
 
   return (
@@ -138,13 +174,13 @@ export default function Home() {
                 
               </div>
               <div className="space-y-1">
-                <p className="text-lg font-semibold text-foreground">Upload Image or Document</p>
-                <p className="text-sm text-muted-foreground">PNG, JPG, or PDF up to 10MB</p>
+                <p className="text-lg font-semibold text-foreground">Upload Image</p>
+                <p className="text-sm text-muted-foreground">PNG or JPG up to 5MB</p>
               </div>
               <input
                 id="file-input"
                 type="file"
-                accept="image/png,image/jpeg,application/pdf"
+                accept="image/png,image/jpeg,image/jpg"
                 className="hidden"
                 onChange={(e) => handleFiles(e.target.files)}
               />
@@ -157,7 +193,7 @@ export default function Home() {
                   {file ? `${file.name} · ${(file.size / 1024).toFixed(1)} KB` : "No file chosen yet"}
                 </p>
               </div>
-              <span className="text-xs font-medium text-muted-foreground">PNG · JPG · PDF</span>
+              <span className="text-xs font-medium text-muted-foreground">PNG · JPG · JPEG</span>
             </div>
 
             {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
